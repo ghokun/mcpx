@@ -56,6 +56,29 @@ works for checking the code, but to get a native app build directly on that mach
 cargo registry in Docker volumes (`mcpx-cargo-*`). With a local Rust toolchain, plain
 `cargo build` works as well (Linux needs the libraries listed in the Dockerfile).
 
+## Releases
+
+Download builds from the [Releases page](https://github.com/ghokun/mcpx/releases):
+
+| Platform | Archive |
+|---|---|
+| macOS (Apple Silicon + Intel) | `mcpx-<version>-macos-universal.zip` (contains `mcpx.app`) |
+| Linux x86_64 / aarch64 | `mcpx-<version>-linux-<arch>.tar.gz` (glibc 2.35+) |
+| Windows x86_64 / ARM64 | `mcpx-<version>-windows-<arch>.zip` |
+
+The macOS app is only ad-hoc signed (not notarized) for now. After unzipping, clear the
+download quarantine once: `xattr -dr com.apple.quarantine mcpx.app`.
+
+To cut a release, bump `version` in `Cargo.toml`, commit, then tag and push:
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` checks that the tag matches `Cargo.toml`, builds all targets,
+and publishes the release with `SHA256SUMS.txt`. Running that workflow manually (Actions →
+Release → Run workflow) builds the same archives without publishing anything.
+
 ### Demo server
 
 `examples/demo_server.rs` is a minimal stdio MCP server with two tools. Build it with
