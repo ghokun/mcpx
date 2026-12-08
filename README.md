@@ -19,6 +19,14 @@ official Rust MCP SDK ([rmcp](https://crates.io/crates/rmcp)).
 
 Legacy HTTP+SSE servers (pre-2025-03 spec) are not supported.
 
+OAuth sign-in redirects to `http://127.0.0.1:<random port>/callback`. Dynamic registration
+handles this automatically; a pre-registered client must allow loopback redirects on any
+port (RFC 8252), or sign-in will be rejected by the authorization server.
+
+On Windows, commands such as `npx` are resolved through `PATH`/`PATHEXT` (so `npx.cmd`
+works). On macOS, mcpx adopts your login shell's `PATH` so Homebrew/nvm tools are found
+when launched from Finder.
+
 ## Where data lives
 
 | | Linux | macOS | Windows |
@@ -35,7 +43,7 @@ No toolchain is needed on the host: everything builds in Docker.
 
 ```sh
 ./dev.sh cargo build            # build
-./dev.sh cargo test             # unit + end-to-end tests (uses the demo server)
+./dev.sh cargo test             # unit + end-to-end tests (stdio and HTTP, via the demo server)
 ./dev.sh cargo clippy --all-targets
 ./dev.sh cargo run              # opens the window (X11/Wayland is forwarded)
 ```

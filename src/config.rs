@@ -97,13 +97,26 @@ impl ServerConfig {
     /// A one-line summary for list rows.
     pub fn summary(&self) -> String {
         match &self.transport {
-            Transport::Stdio { command, args, .. } => std::iter::once(command.as_str())
-                .chain(args.iter().map(String::as_str))
-                .collect::<Vec<_>>()
-                .join(" "),
+            Transport::Stdio { command, args, .. } if args.is_empty() => command.clone(),
+            Transport::Stdio { command, args, .. } => format!("{command} {}", join_args(args)),
             Transport::Http { url, .. } => url.clone(),
         }
     }
+}
+
+/// Quote arguments so the result splits back into the same list
+/// (POSIX-shell style).
+pub fn join_args(args: &[String]) -> String {
+    args.iter()
+        .map(|a| {
+            if a.is_empty() || a.contains(|c: char| c.is_whitespace() || "'\"\\".contains(c)) {
+                format!("'{}'", a.replace('\'', r"'\''"))
+            } else {
+                a.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]

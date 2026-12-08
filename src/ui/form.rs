@@ -12,7 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use uuid::Uuid;
 
-use crate::config::{Auth, ServerConfig, Transport};
+use crate::config::{Auth, ServerConfig, Transport, join_args};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TransportKind {
@@ -225,19 +225,6 @@ pub fn split_args(s: &str) -> Result<Vec<String>> {
         out.push(cur);
     }
     Ok(out)
-}
-
-pub fn join_args(args: &[String]) -> String {
-    args.iter()
-        .map(|a| {
-            if a.is_empty() || a.contains(|c: char| c.is_whitespace() || "'\"\\".contains(c)) {
-                format!("'{}'", a.replace('\'', r"'\''"))
-            } else {
-                a.clone()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 /// Parse `KEY<sep>VALUE` lines; blank lines and `#` comments are skipped.
@@ -529,8 +516,9 @@ impl Render for ServerForm {
 #[cfg(test)]
 mod tests {
     // Explicit imports: a glob of `super` would pull in GPUI's `test` macro.
-    use super::{AuthKind, FormValues, TransportKind, join_args, parse_pairs, split_args};
+    use super::{AuthKind, FormValues, TransportKind, parse_pairs, split_args};
     use crate::config::Auth;
+    use crate::config::join_args;
     use uuid::Uuid;
 
     #[test]
