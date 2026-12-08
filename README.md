@@ -72,7 +72,7 @@ download quarantine once: `xattr -dr com.apple.quarantine mcpx.app`.
 To cut a release, bump `version` in `Cargo.toml`, commit, then tag and push:
 
 ```sh
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.0.1 && git push origin v0.0.1
 ```
 
 `.github/workflows/release.yml` checks that the tag matches `Cargo.toml`, builds all targets,
