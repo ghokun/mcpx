@@ -1,0 +1,13 @@
+# Build environment for mcpx (keeps the host free of toolchains).
+FROM rust:1-trixie
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      pkg-config clang cmake \
+      libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+      libx11-dev libx11-xcb-dev libxcb1-dev libxcb-xkb-dev \
+      libvulkan-dev libfontconfig-dev libfreetype-dev \
+      libssl-dev libzstd-dev libasound2-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN rustup component add rustfmt clippy
+WORKDIR /src
