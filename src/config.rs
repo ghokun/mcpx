@@ -55,6 +55,7 @@ pub enum Auth {
     Bearer { token: String },
     /// OAuth 2.1 authorization code flow with PKCE, run in the system browser.
     /// Without a client id, mcpx registers itself dynamically (RFC 7591).
+    #[serde(rename = "oauth")]
     OAuth {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         client_id: Option<String>,
@@ -313,6 +314,20 @@ mod tests {
             "transport":{"type":"http","url":"http://localhost:3000/mcp"}}]}"#;
         let file: ConfigFile = serde_json::from_str(json).unwrap();
         assert_eq!(file.servers[0].auth, Auth::None);
+        let oauth = serde_json::to_value(Auth::OAuth {
+            client_id: None,
+            client_secret: None,
+            scopes: vec![],
+        })
+        .unwrap();
+        assert_eq!(oauth["type"], "oauth");
+        let cc = serde_json::to_value(Auth::ClientCredentials {
+            client_id: "a".into(),
+            client_secret: "b".into(),
+            scopes: vec![],
+        })
+        .unwrap();
+        assert_eq!(cc["type"], "client_credentials");
         assert!(matches!(file.servers[0].transport, Transport::Http { .. }));
     }
 }

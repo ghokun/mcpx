@@ -615,9 +615,10 @@ impl McpxApp {
         }
         let theme = cx.theme();
         let label = format!(
-            "{} server log ({} lines)",
+            "{} server log ({} line{})",
             if self.show_log { "Hide" } else { "Show" },
-            lines.len()
+            lines.len(),
+            if lines.len() == 1 { "" } else { "s" }
         );
         Some(
             v_flex()
