@@ -1,0 +1,59 @@
+# mcpx
+
+A cross-platform desktop explorer for [Model Context Protocol](https://modelcontextprotocol.io)
+servers, built with [GPUI](https://gpui.rs) (via [gpui-kit](https://gpui-kit.com)) and the
+official Rust MCP SDK ([rmcp](https://crates.io/crates/rmcp)).
+
+## Features
+
+- Register, edit and delete any number of MCP servers
+- Transports: **stdio** (local process) and **Streamable HTTP**
+- Connect, inspect server info/instructions, list and refresh tools, filter them,
+  and expand a tool to see its input schema
+- Authentication
+  - stdio: environment variables (API keys etc.)
+  - HTTP: custom headers, static bearer token,
+    **OAuth 2.1** in the system browser (discovery, dynamic client registration or a
+    pre-registered client, PKCE, token refresh), and **OAuth client credentials**
+- Follows the system light/dark appearance and uses the native window title bar
+
+Legacy HTTP+SSE servers (pre-2025-03 spec) are not supported.
+
+## Where data lives
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| Servers | `~/.config/mcpx/servers.json` | `~/Library/Application Support/dev.mcpx.mcpx/servers.json` | `%APPDATA%\mcpx\mcpx\config\servers.json` |
+| OAuth tokens | `~/.local/share/mcpx/credentials/` | same folder as servers | `%APPDATA%\mcpx\mcpx\data\credentials\` |
+
+Files are written with owner-only permissions on Unix. Secrets (bearer tokens, client
+secrets, OAuth tokens) are stored in these files in plain text, not in the OS keychain yet.
+
+## Building
+
+No toolchain is needed on the host: everything builds in Docker.
+
+```sh
+./dev.sh cargo build            # build
+./dev.sh cargo test             # unit + end-to-end tests (uses the demo server)
+./dev.sh cargo clippy --all-targets
+./dev.sh cargo run              # opens the window (X11/Wayland is forwarded)
+```
+
+`dev.sh` builds the `mcpx-dev` image from `docker/Dockerfile.dev` on first use and keeps the
+cargo registry in Docker volumes (`mcpx-cargo-*`). With a local Rust toolchain, plain
+`cargo build` works as well (Linux needs the libraries listed in the Dockerfile).
+
+### Demo server
+
+`examples/demo_server.rs` is a minimal stdio MCP server with two tools. Build it with
+`./dev.sh cargo build --example demo_server` and add a stdio server in mcpx whose command
+is the absolute path of `target/debug/examples/demo_server`.
+
+## Layout
+
+- `src/config.rs` – server registry and on-disk format
+- `src/mcp.rs` – connecting (stdio / HTTP + auth) and listing tools
+- `src/oauth.rs` – token store and the browser loopback flow
+- `src/runtime.rs` – the tokio runtime that rmcp runs on, bridged to GPUI's executor
+- `src/ui/` – the window (`app.rs`) and the add/edit form (`form.rs`)

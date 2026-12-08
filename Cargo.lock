@@ -4234,9 +4234,11 @@ name = "mcpx"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "directories",
  "gpui-kit",
  "open",
+ "reqwest",
  "rmcp",
  "serde",
  "serde_json",
