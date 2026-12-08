@@ -1,1 +1,31 @@
-target/
+# Rust build output (also holds test temp dirs and UI screenshots)
+/target/
+**/*.rs.bk
+*.pdb
+
+# Cargo.lock is committed on purpose: mcpx is an application.
+
+# Secrets — mcpx stores servers/tokens outside the repo, but never commit
+# copies that end up here.
+.env
+.env.*
+servers.json
+servers.recovered.json
+credentials/
+*.pem
+*.key
+
+# Local tool settings
+.claude/settings.local.json
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
