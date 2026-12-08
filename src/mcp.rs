@@ -82,10 +82,16 @@ pub async fn connect(
             env,
             cwd,
         } => {
-            let mut cmd = tokio::process::Command::new(command);
+            let mut cmd =
+                tokio::process::Command::new(resolve_command(command, env, cwd.as_deref()));
             cmd.args(args).envs(env);
             if let Some(cwd) = cwd {
                 cmd.current_dir(cwd);
+            }
+            #[cfg(windows)]
+            {
+                // CREATE_NO_WINDOW: don't flash a console for each server.
+                cmd.creation_flags(0x0800_0000);
             }
             let (transport, child_stderr) = TokioChildProcess::builder(cmd)
                 .stderr(Stdio::piped())
@@ -196,6 +202,30 @@ pub async fn forget_credentials(paths: &Paths, server: &ServerConfig) -> Result<
         .map_err(|e| anyhow!(e))
 }
 
+/// Resolve a bare program name against PATH (honouring a `PATH` override in
+/// the server's environment). On Windows this also finds `.cmd`/`.bat` shims
+/// such as `npx.cmd`, which `CreateProcess` would not find on its own.
+/// Paths containing a separator are used as given.
+fn resolve_command(
+    command: &str,
+    env: &std::collections::BTreeMap<String, String>,
+    cwd: Option<&std::path::Path>,
+) -> std::path::PathBuf {
+    let raw = std::path::PathBuf::from(command);
+    if raw.components().count() > 1 {
+        return raw;
+    }
+    let path = env
+        .get("PATH")
+        .cloned()
+        .or_else(|| std::env::var("PATH").ok());
+    let cwd = cwd
+        .map(std::path::Path::to_path_buf)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_default();
+    which::which_in(command, path, cwd).unwrap_or(raw)
+}
+
 fn parse_headers(
     headers: &std::collections::BTreeMap<String, String>,
 ) -> Result<HashMap<HeaderName, HeaderValue>> {
@@ -210,4 +240,28 @@ fn parse_headers(
             ))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::resolve_command;
+
+    #[test]
+    fn resolves_bare_names_on_path() {
+        let env = BTreeMap::new();
+        #[cfg(unix)]
+        assert!(resolve_command("sh", &env, None).is_absolute());
+        #[cfg(windows)]
+        assert!(resolve_command("cmd", &env, None).is_absolute());
+        assert_eq!(
+            resolve_command("no-such-binary-xyz", &env, None),
+            std::path::PathBuf::from("no-such-binary-xyz")
+        );
+        assert_eq!(
+            resolve_command("./local/server", &env, None),
+            std::path::PathBuf::from("./local/server")
+        );
+    }
 }

@@ -1,3 +1,6 @@
+// Release builds on Windows are GUI apps: no console window next to mcpx.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 use gpui_kit::*;
 use mcpx::{config, runtime, ui};
 
@@ -8,6 +11,9 @@ fn main() -> anyhow::Result<()> {
                 .unwrap_or_else(|_| "mcpx=info,rmcp=warn".into()),
         )
         .init();
+
+    #[cfg(target_os = "macos")]
+    import_login_shell_path();
 
     let paths = config::Paths::platform()?;
     // Start the I/O runtime before the UI so the first connect is instant.
@@ -43,4 +49,24 @@ fn main() -> anyhow::Result<()> {
             .detach_and_log_err(cx);
         });
     Ok(())
+}
+
+/// Apps started from Finder/Dock get a minimal PATH, so Homebrew/nvm tools
+/// such as `npx` would not be found. Adopt the login shell's PATH instead.
+/// Runs before any other thread is started.
+#[cfg(target_os = "macos")]
+fn import_login_shell_path() {
+    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
+    let Ok(out) = std::process::Command::new(shell)
+        .args(["-l", "-c", "printf %s \"$PATH\""])
+        .stdin(std::process::Stdio::null())
+        .output()
+    else {
+        return;
+    };
+    let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if out.status.success() && !path.is_empty() {
+        // SAFETY: called at the top of `main`, before any threads exist.
+        unsafe { std::env::set_var("PATH", path) };
+    }
 }
