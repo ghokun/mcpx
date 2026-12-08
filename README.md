@@ -48,6 +48,10 @@ No toolchain is needed on the host: everything builds in Docker.
 ./dev.sh cargo run              # opens the window (X11/Wayland is forwarded)
 ```
 
+The container produces **Linux** binaries. On macOS or Windows, `./dev.sh cargo test` still
+works for checking the code, but to get a native app build directly on that machine:
+`cargo build --release` (macOS needs the Xcode command line tools for GPUI's Metal shaders).
+
 `dev.sh` builds the `mcpx-dev` image from `docker/Dockerfile.dev` on first use and keeps the
 cargo registry in Docker volumes (`mcpx-cargo-*`). With a local Rust toolchain, plain
 `cargo build` works as well (Linux needs the libraries listed in the Dockerfile).
